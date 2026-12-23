@@ -44,6 +44,13 @@
       color: #E6F4F1;
       font-family: 'Inter', system-ui, sans-serif;
       -webkit-tap-highlight-color: transparent;
+}
+     /* Hide Host/Share buttons when viewing as a customer */
+body[data-mode="customer"] .link-hub,
+body[data-mode="customer"] #btn-switch-mode,
+body[data-mode="customer"] #btn-copy-host,
+body[data-mode="customer"] #btn-share-links {
+  display: none !important;
     }
 
     /* Deep twilight-ocean layered ambient background */
