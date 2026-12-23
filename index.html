@@ -44,13 +44,6 @@
       color: #E6F4F1;
       font-family: 'Inter', system-ui, sans-serif;
       -webkit-tap-highlight-color: transparent;
-}
-     /* Hide Host/Share buttons when viewing as a customer */
-body[data-mode="customer"] .link-hub,
-body[data-mode="customer"] #btn-switch-mode,
-body[data-mode="customer"] #btn-copy-host,
-body[data-mode="customer"] #btn-share-links {
-  display: none !important;
     }
 
     /* Deep twilight-ocean layered ambient background */
@@ -264,16 +257,18 @@ body[data-mode="customer"] #btn-share-links {
         </div>
       </div>
 
-      <!-- Link Hub Toolbar (Mode Badge, Share Links, Copy Buttons, Switch View) -->
-      <div class="mt-4 pt-4 border-t border-teal-300/15 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <!-- Host-Only Link Hub Toolbar (Hidden on Customer Interface) -->
+      <div id="hostToolbar" class="hidden mt-4 pt-4 border-t border-teal-300/15 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2">
-          <span id="modeBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border bg-teal-400/15 text-bio-teal border-teal-300/35">
-            Customer View
+          <span id="modeBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border bg-amber-400/15 text-star-amber border-amber-300/35">
+            Host Studio
           </span>
           <span id="pendingCountPill" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-400/15 text-star-amber border border-amber-300/30">
             0 Pending
           </span>
-          <span class="text-[11px] text-bio-muted hidden sm:inline">Browser-local moderation &amp; shareable links</span>
+          <span id="syncStatusPill" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-teal-400/10 text-bio-teal border border-teal-300/25">
+            Local Cache
+          </span>
         </div>
 
         <div class="mobile-scroll-x flex items-center gap-2 pb-0.5">
@@ -285,13 +280,6 @@ body[data-mode="customer"] #btn-share-links {
             Copy Customer Link
           </button>
           <button
-            id="copyHostLinkBtn"
-            type="button"
-            class="min-h-[38px] px-3 py-1.5 rounded-xl bg-ocean-deep/80 hover:bg-ocean-elevated border border-teal-300/25 text-xs font-semibold text-bio-foam whitespace-nowrap transition-colors cursor-pointer"
-          >
-            Copy Host Link
-          </button>
-          <button
             id="openShareModalBtn"
             type="button"
             class="min-h-[38px] px-3 py-1.5 rounded-xl bg-ocean-deep/80 hover:bg-ocean-elevated border border-teal-300/25 text-xs font-semibold text-bio-teal whitespace-nowrap transition-colors cursor-pointer"
@@ -299,11 +287,11 @@ body[data-mode="customer"] #btn-share-links {
             Share Links
           </button>
           <button
-            id="switchViewBtn"
+            id="exitHostViewBtn"
             type="button"
             class="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-ocean-elevated hover:border-bio-teal border border-teal-300/35 text-xs font-bold text-bio-foam whitespace-nowrap transition-colors cursor-pointer"
           >
-            Switch to Host Studio
+            Exit to Customer View
           </button>
         </div>
       </div>
@@ -336,13 +324,6 @@ body[data-mode="customer"] #btn-share-links {
             class="min-h-[38px] px-3 py-1.5 rounded-xl bg-ocean-deep/75 hover:border-bio-teal border border-teal-300/25 text-xs font-semibold text-bio-teal cursor-pointer"
           >
             Export JSON
-          </button>
-          <button
-            id="resetDemoBtn"
-            type="button"
-            class="min-h-[38px] px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-xs font-semibold text-rose-200 cursor-pointer"
-          >
-            Reset Demo
           </button>
         </div>
       </div>
@@ -545,7 +526,7 @@ body[data-mode="customer"] #btn-share-links {
           </div>
         </div>
 
-        <!-- Error Message Box (never uses alert) -->
+        <!-- Error Message Box -->
         <p id="formError" class="hidden text-xs font-medium text-rose-300 bg-rose-500/15 border border-rose-400/30 rounded-xl px-3 py-2"></p>
 
         <!-- Submit Button -->
@@ -564,7 +545,7 @@ body[data-mode="customer"] #btn-share-links {
   <!-- Toast Notification Container -->
   <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none"></div>
 
-  <!-- Share Links Modal -->
+  <!-- Share Links Modal (Host Only) -->
   <div
     id="shareModal"
     class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
@@ -575,8 +556,8 @@ body[data-mode="customer"] #btn-share-links {
     <div class="ocean-card w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl p-5 space-y-4 border-teal-300/35">
       <div class="flex items-center justify-between">
         <div>
-          <h2 id="shareModalTitle" class="text-lg font-bold text-bio-foam">Shareable Links</h2>
-          <p class="text-xs text-bio-muted">Send the Customer Link after orders; bookmark the Host Link to moderate.</p>
+          <h2 id="shareModalTitle" class="text-lg font-bold text-bio-foam">Customer Share Link</h2>
+          <p class="text-xs text-bio-muted">Send this link to buyers so they can view approved reviews and submit new ones.</p>
         </div>
         <button
           id="closeShareModalBtn"
@@ -593,22 +574,13 @@ body[data-mode="customer"] #btn-share-links {
             <button id="modalCopyCustomerBtn" type="button" class="text-xs font-bold text-bio-foam hover:text-bio-teal cursor-pointer">Copy</button>
           </div>
           <input id="customerLinkInput" type="text" readonly class="w-full px-3 py-2 rounded-lg bg-ocean-slate border border-teal-300/20 text-xs text-bio-foam font-mono" />
-          <p class="text-[11px] text-bio-muted">Share this link with buyers so they can browse approved pieces and submit reviews.</p>
-        </div>
-
-        <div class="p-3.5 rounded-xl bg-ocean-deep/80 border border-teal-300/20 space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold uppercase tracking-wider text-star-amber">Host Link (Shop Owner)</span>
-            <button id="modalCopyHostBtn" type="button" class="text-xs font-bold text-bio-foam hover:text-bio-teal cursor-pointer">Copy</button>
-          </div>
-          <input id="hostLinkInput" type="text" readonly class="w-full px-3 py-2 rounded-lg bg-ocean-slate border border-teal-300/20 text-xs text-bio-foam font-mono" />
-          <p class="text-[11px] text-bio-muted">Bookmark this privately. Default local PIN is <span class="text-bio-foam font-semibold">1234</span> (browser-level protection).</p>
+          <p class="text-[11px] text-bio-muted">Keep your Host Studio URL bookmarked privately on your own device.</p>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Host PIN Unlock / Change Modal -->
+  <!-- Host PIN Setup / Unlock / Change Modal -->
   <div
     id="pinModal"
     class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
@@ -619,8 +591,8 @@ body[data-mode="customer"] #btn-share-links {
     <div class="ocean-card w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl p-5 space-y-4 border-teal-300/35">
       <div class="flex items-center justify-between">
         <div>
-          <h2 id="pinModalTitle" class="text-lg font-bold text-bio-foam">Unlock Host Studio</h2>
-          <p id="pinModalSubtitle" class="text-xs text-bio-muted">Enter your local Host PIN (demo default: 1234).</p>
+          <h2 id="pinModalTitle" class="text-lg font-bold text-bio-foam">Host Studio Access</h2>
+          <p id="pinModalSubtitle" class="text-xs text-bio-muted">Enter your Host PIN to continue.</p>
         </div>
         <button
           id="closePinModalBtn"
@@ -645,6 +617,7 @@ body[data-mode="customer"] #btn-share-links {
         </div>
         <p id="pinError" class="hidden text-xs text-rose-300 bg-rose-500/15 border border-rose-400/30 rounded-xl px-3 py-2"></p>
         <button
+          id="pinSubmitBtn"
           type="submit"
           class="w-full min-h-[44px] rounded-xl bg-bio-teal hover:bg-teal-300 text-ocean-deep font-bold text-sm cursor-pointer"
         >
@@ -654,12 +627,22 @@ body[data-mode="customer"] #btn-share-links {
     </div>
   </div>
 
+  <!-- Optional Shared Backend Sync Config (Supabase REST / Edge) -->
+  <script>
+    window.PLNK_SYNC_CONFIG = {
+      enabled: false, // Set to true after adding your Supabase URL & anon key
+      supabaseUrl: '', // e.g., 'https://xxxx.supabase.co'
+      supabaseAnonKey: '', // public anon key
+      tableName: 'reviews',
+      pollIntervalMs: 15000
+    };
+  </script>
+
   <script>
     // Constants
     const STORAGE_KEY = 'plnk_catch_reviews_v1';
     const HOST_PIN_KEY = 'plnk_catch_host_pin_v1';
     const AUTO_APPROVE_KEY = 'plnk_catch_auto_approve_v1';
-    const DEFAULT_HOST_PIN = '1234';
     const CATEGORIES = ['All', 'Custom Doll', 'Keychain/Mini', 'Commission Art', 'Merch', 'Other'];
     const HIGHLIGHT_TAGS = [
       'Great Communication',
@@ -689,84 +672,6 @@ body[data-mode="customer"] #btn-share-links {
       'Other': 'bg-slate-400/15 text-slate-200 border-slate-300/30'
     };
 
-    // Starter inline SVG placeholder illustrations (data URIs generated safely without external broken links)
-    function makePlaceholderSVG(label, accentHex) {
-      const svg = `
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 340">
-          <defs>
-            <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#0E2A33"/>
-              <stop offset="100%" stop-color="#0A1F26"/>
-            </linearGradient>
-          </defs>
-          <rect width="600" height="340" fill="url(#g)"/>
-          <circle cx="110" cy="90" r="56" fill="${accentHex}" opacity="0.12"/>
-          <circle cx="490" cy="250" r="80" fill="${accentHex}" opacity="0.10"/>
-          <g transform="translate(300,152)" fill="none" stroke="${accentHex}" stroke-width="3" opacity="0.7" stroke-linecap="round">
-            <path d="M-28 12 C-28 -16, 28 -16, 28 12 C18 8, 10 14, 0 10 C-10 14, -18 8, -28 12 Z" fill="${accentHex}" fill-opacity="0.18"/>
-            <path d="M-16 14 C-19 30, -13 38, -17 48"/>
-            <path d="M0 13 C2 32, -3 41, 0 52"/>
-            <path d="M16 14 C19 30, 13 38, 17 48"/>
-          </g>
-          <text x="300" y="250" text-anchor="middle" fill="#E6F4F1" font-family="Inter, sans-serif" font-size="20" font-weight="600" opacity="0.88">${label}</text>
-          <text x="300" y="276" text-anchor="middle" fill="#94B8B5" font-family="Inter, sans-serif" font-size="13">plnk.catch custom showcase</text>
-        </svg>
-      `.trim();
-      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-    }
-
-    // Pre-populated starter reviews (approved by default)
-    const DEFAULT_REVIEWS = [
-      {
-        id: 'seed-1',
-        name: '@luna.tide',
-        category: 'Custom Doll',
-        rating: 5,
-        date: '2026-12-18',
-        status: 'approved',
-        featured: true,
-        text: 'My custom sea-slug plush came out even softer and cuter than the sketch! Every tiny stitch looks intentional and the ocean-themed packaging made unboxing feel so special.',
-        tags: ['Super Detailed', 'Soft & Cozy', 'Cute Packaging'],
-        photo: makePlaceholderSVG('Custom Plush Doll', '#2DD4BF')
-      },
-      {
-        id: 'seed-2',
-        name: 'Devon R.',
-        category: 'Merch',
-        rating: 5,
-        date: '2026-12-14',
-        status: 'approved',
-        featured: false,
-        text: 'Grabbed the bioluminescent sticker pack and tote bag—the print quality is crisp, colors pop against dark fabric, and shipping was super quick. Definitely coming back for the next drop!',
-        tags: ['Fast Shipping', 'Worth Every Penny', 'Would Order Again'],
-        photo: makePlaceholderSVG('Plankton Biome Merch', '#34D399')
-      },
-      {
-        id: 'seed-3',
-        name: '@miso_sprout',
-        category: 'Keychain/Mini',
-        rating: 5,
-        date: '2026-12-09',
-        status: 'approved',
-        featured: false,
-        text: 'Ordered a mini jelly charm for my backpack and I am obsessed! It feels sturdy, matches my reference colors accurately, and arrived gift-ready with a handwritten note.',
-        tags: ['True to Reference', 'Adorable Craftsmanship', 'Gift-Ready'],
-        photo: makePlaceholderSVG('Mini Jelly Keychain', '#67E8F9')
-      },
-      {
-        id: 'seed-4',
-        name: 'Sora K.',
-        category: 'Commission Art',
-        rating: 4,
-        date: '2026-12-02',
-        status: 'approved',
-        featured: false,
-        text: 'Wonderful communication throughout the whole commission process. They checked in at the sketch and color stages so the final artwork felt truly personal and dreamy.',
-        tags: ['Great Communication', 'Super Detailed'],
-        photo: makePlaceholderSVG('Custom Ocean Artwork', '#818CF8')
-      }
-    ];
-
     // URL Mode Detection
     function detectInitialMode() {
       const params = new URLSearchParams(window.location.search);
@@ -776,13 +681,13 @@ body[data-mode="customer"] #btn-share-links {
       return raw === 'host' ? 'host' : 'customer';
     }
 
-    function buildShareUrl(mode) {
+    function buildCustomerShareUrl() {
       const origin = window.location.origin;
       const pathname = window.location.pathname;
       if (!origin || origin === 'null' || window.location.protocol === 'blob:') {
-        return `plnk.catch-preview.html?mode=${mode}`;
+        return 'index.html?mode=customer';
       }
-      return `${origin}${pathname}?mode=${mode}`;
+      return `${origin}${pathname}?mode=customer`;
     }
 
     function copyTextFallback(text) {
@@ -812,9 +717,9 @@ body[data-mode="customer"] #btn-share-links {
     let editingReviewId = null;
 
     let currentMode = detectInitialMode();
-    let hostUnlocked = currentMode === 'host' ? false : false;
+    let hostUnlocked = false;
     let hostStatusFilter = 'all';
-    let pinModalPurpose = 'unlock'; // 'unlock' | 'change'
+    let pinModalPurpose = 'unlock'; // 'setup' | 'unlock' | 'change'
     let autoApproveEnabled = localStorage.getItem(AUTO_APPROVE_KEY) === 'true';
 
     // DOM Elements
@@ -828,24 +733,22 @@ body[data-mode="customer"] #btn-share-links {
     const emptyState = document.getElementById('emptyState');
     const emptyResetBtn = document.getElementById('emptyResetBtn');
 
+    const hostToolbar = document.getElementById('hostToolbar');
     const modeBadge = document.getElementById('modeBadge');
     const pendingCountPill = document.getElementById('pendingCountPill');
+    const syncStatusPill = document.getElementById('syncStatusPill');
     const copyCustomerLinkBtn = document.getElementById('copyCustomerLinkBtn');
-    const copyHostLinkBtn = document.getElementById('copyHostLinkBtn');
     const openShareModalBtn = document.getElementById('openShareModalBtn');
-    const switchViewBtn = document.getElementById('switchViewBtn');
+    const exitHostViewBtn = document.getElementById('exitHostViewBtn');
     const hostStudioPanel = document.getElementById('hostStudioPanel');
     const autoApproveToggle = document.getElementById('autoApproveToggle');
     const openPinSettingsBtn = document.getElementById('openPinSettingsBtn');
     const exportJsonBtn = document.getElementById('exportJsonBtn');
-    const resetDemoBtn = document.getElementById('resetDemoBtn');
 
     const shareModal = document.getElementById('shareModal');
     const closeShareModalBtn = document.getElementById('closeShareModalBtn');
     const customerLinkInput = document.getElementById('customerLinkInput');
-    const hostLinkInput = document.getElementById('hostLinkInput');
     const modalCopyCustomerBtn = document.getElementById('modalCopyCustomerBtn');
-    const modalCopyHostBtn = document.getElementById('modalCopyHostBtn');
 
     const pinModal = document.getElementById('pinModal');
     const pinModalTitle = document.getElementById('pinModalTitle');
@@ -854,6 +757,7 @@ body[data-mode="customer"] #btn-share-links {
     const pinForm = document.getElementById('pinForm');
     const pinInput = document.getElementById('pinInput');
     const pinError = document.getElementById('pinError');
+    const pinSubmitBtn = document.getElementById('pinSubmitBtn');
 
     const reviewModal = document.getElementById('reviewModal');
     const modalTitle = document.getElementById('modalTitle');
@@ -879,16 +783,16 @@ body[data-mode="customer"] #btn-share-links {
     function loadReviews() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return [...DEFAULT_REVIEWS];
+        if (!raw) return [];
         const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed) || parsed.length === 0) return [...DEFAULT_REVIEWS];
+        if (!Array.isArray(parsed)) return [];
         return parsed.map((r) => ({
           ...r,
           status: r.status || 'approved',
           featured: Boolean(r.featured)
         }));
       } catch (err) {
-        return [...DEFAULT_REVIEWS];
+        return [];
       }
     }
 
@@ -900,11 +804,73 @@ body[data-mode="customer"] #btn-share-links {
       }
     }
 
-    function getHostPin() {
-      return localStorage.getItem(HOST_PIN_KEY) || DEFAULT_HOST_PIN;
+    // Optional Cross-Device Backend Sync (Supabase REST)
+    function isBackendEnabled() {
+      const cfg = window.PLNK_SYNC_CONFIG || {};
+      return Boolean(cfg.enabled && cfg.supabaseUrl && cfg.supabaseAnonKey);
     }
 
-    // Security helper to escape HTML in user-submitted text
+    function backendHeaders() {
+      const cfg = window.PLNK_SYNC_CONFIG;
+      return {
+        apikey: cfg.supabaseAnonKey,
+        Authorization: `Bearer ${cfg.supabaseAnonKey}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=representation'
+      };
+    }
+
+    async function fetchRemoteReviews() {
+      if (!isBackendEnabled()) return;
+      const cfg = window.PLNK_SYNC_CONFIG;
+      const endpoint = `${cfg.supabaseUrl.replace(/\/$/, '')}/rest/v1/${encodeURIComponent(cfg.tableName || 'reviews')}?select=*&order=date.desc`;
+      const res = await fetch(endpoint, { headers: backendHeaders() });
+      if (!res.ok) throw new Error('Remote fetch failed');
+      const rows = await res.json();
+      if (Array.isArray(rows)) {
+        reviews = rows.map((r) => ({
+          id: String(r.id),
+          name: r.name || '',
+          category: r.category || 'Other',
+          rating: Number(r.rating || 5),
+          date: r.date || new Date().toISOString().split('T')[0],
+          status: r.status || 'pending',
+          featured: Boolean(r.featured),
+          text: r.text || '',
+          tags: Array.isArray(r.tags) ? r.tags : [],
+          photo: r.photo || null
+        }));
+        saveReviews();
+        syncModeUI();
+        renderStats();
+        renderReviews();
+      }
+    }
+
+    async function upsertRemoteReview(review) {
+      if (!isBackendEnabled()) return;
+      const cfg = window.PLNK_SYNC_CONFIG;
+      const endpoint = `${cfg.supabaseUrl.replace(/\/$/, '')}/rest/v1/${encodeURIComponent(cfg.tableName || 'reviews')}?on_conflict=id`;
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { ...backendHeaders(), Prefer: 'resolution=merge-duplicates,return=representation' },
+        body: JSON.stringify(review)
+      });
+      if (!res.ok) throw new Error('Remote save failed');
+    }
+
+    async function deleteRemoteReview(id) {
+      if (!isBackendEnabled()) return;
+      const cfg = window.PLNK_SYNC_CONFIG;
+      const endpoint = `${cfg.supabaseUrl.replace(/\/$/, '')}/rest/v1/${encodeURIComponent(cfg.tableName || 'reviews')}?id=eq.${encodeURIComponent(id)}`;
+      const res = await fetch(endpoint, { method: 'DELETE', headers: backendHeaders() });
+      if (!res.ok) throw new Error('Remote delete failed');
+    }
+
+    function getHostPin() {
+      return localStorage.getItem(HOST_PIN_KEY);
+    }
+
     function escapeHTML(str) {
       return String(str)
         .replace(/&/g, '&amp;')
@@ -928,7 +894,6 @@ body[data-mode="customer"] #btn-share-links {
       return html;
     }
 
-    // Toast notification
     function showToast(message) {
       const toast = document.createElement('div');
       toast.className = 'toast-enter px-4 py-2.5 rounded-xl bg-ocean-elevated border border-bio-teal/40 text-bio-foam text-sm font-medium shadow-xl';
@@ -949,16 +914,15 @@ body[data-mode="customer"] #btn-share-links {
       const pendingCount = reviews.filter((r) => r.status === 'pending').length;
 
       if (hostActive) {
-        modeBadge.textContent = 'Host Studio';
-        modeBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border bg-amber-400/15 text-star-amber border-amber-300/35';
-        switchViewBtn.textContent = 'Switch to Customer View';
+        hostToolbar.classList.remove('hidden');
         hostStudioPanel.classList.remove('hidden');
+        modeBadge.textContent = 'Host Studio';
       } else {
-        modeBadge.textContent = 'Customer View';
-        modeBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border bg-teal-400/15 text-bio-teal border-teal-300/35';
-        switchViewBtn.textContent = 'Switch to Host Studio';
+        hostToolbar.classList.add('hidden');
         hostStudioPanel.classList.add('hidden');
       }
+
+      syncStatusPill.textContent = isBackendEnabled() ? 'Cloud Synced' : 'Local Cache';
 
       if (pendingCount > 0 && hostActive) {
         pendingCountPill.textContent = `${pendingCount} Pending`;
@@ -996,12 +960,18 @@ body[data-mode="customer"] #btn-share-links {
       pinModalPurpose = purpose;
       pinInput.value = '';
       pinError.classList.add('hidden');
-      if (purpose === 'change') {
+      if (purpose === 'setup') {
+        pinModalTitle.textContent = 'Set Up Host PIN';
+        pinModalSubtitle.textContent = 'Create a 4–8 digit PIN to protect your Host Studio in this browser.';
+        pinSubmitBtn.textContent = 'Save & Unlock';
+      } else if (purpose === 'change') {
         pinModalTitle.textContent = 'Change Host PIN';
         pinModalSubtitle.textContent = 'Enter a new 4–8 digit PIN for this browser.';
+        pinSubmitBtn.textContent = 'Update PIN';
       } else {
         pinModalTitle.textContent = 'Unlock Host Studio';
-        pinModalSubtitle.textContent = 'Enter your local Host PIN (demo default: 1234).';
+        pinModalSubtitle.textContent = 'Enter your local Host PIN.';
+        pinSubmitBtn.textContent = 'Unlock';
       }
       pinModal.classList.remove('hidden');
       pinInput.focus();
@@ -1011,7 +981,6 @@ body[data-mode="customer"] #btn-share-links {
       pinModal.classList.add('hidden');
     }
 
-    // Render Category Filter Pills
     function renderCategoryFilters() {
       categoryFilterBar.innerHTML = CATEGORIES.map((cat) => {
         const isActive = cat === activeCategory;
@@ -1030,7 +999,6 @@ body[data-mode="customer"] #btn-share-links {
       });
     }
 
-    // Render Summary Stats (based on approved reviews)
     function renderStats() {
       const approvedReviews = reviews.filter((r) => r.status === 'approved');
       const total = approvedReviews.length;
@@ -1040,7 +1008,6 @@ body[data-mode="customer"] #btn-share-links {
       headerAvgRating.textContent = avg;
       headerReviewCount.textContent = `${total} ${total === 1 ? 'review' : 'reviews'}`;
 
-      // 5-to-1 Star Progress Bars
       let barsHTML = '';
       for (let star = 5; star >= 1; star--) {
         const count = approvedReviews.filter((r) => Number(r.rating) === star).length;
@@ -1057,7 +1024,6 @@ body[data-mode="customer"] #btn-share-links {
       }
       starBreakdownContainer.innerHTML = barsHTML;
 
-      // Top Highlight Tags
       const tagCounts = {};
       approvedReviews.forEach((r) => {
         (r.tags || []).forEach((tag) => {
@@ -1078,7 +1044,6 @@ body[data-mode="customer"] #btn-share-links {
       }
     }
 
-    // Render Reviews Grid
     function renderReviews() {
       const hostActive = isHostStudioActive();
 
@@ -1174,21 +1139,25 @@ body[data-mode="customer"] #btn-share-links {
       }
     }
 
-    function handleModerationAction(action, id) {
+    async function handleModerationAction(action, id) {
       const idx = reviews.findIndex((r) => r.id === id);
       if (idx === -1) return;
 
       if (action === 'approve') {
         reviews[idx].status = 'approved';
         saveReviews();
+        try { await upsertRemoteReview(reviews[idx]); } catch (err) {}
         showToast('Review approved and published.');
       } else if (action === 'feature') {
         reviews[idx].featured = !reviews[idx].featured;
         saveReviews();
+        try { await upsertRemoteReview(reviews[idx]); } catch (err) {}
         showToast(reviews[idx].featured ? 'Marked as featured.' : 'Removed from featured.');
       } else if (action === 'delete') {
+        const removed = reviews[idx];
         reviews.splice(idx, 1);
         saveReviews();
+        try { await deleteRemoteReview(removed.id); } catch (err) {}
         showToast('Review removed.');
       } else if (action === 'edit') {
         const target = reviews[idx];
@@ -1219,7 +1188,6 @@ body[data-mode="customer"] #btn-share-links {
       renderReviews();
     }
 
-    // Modal Star Selector
     function renderStarSelector() {
       let html = '';
       for (let i = 1; i <= 5; i++) {
@@ -1244,7 +1212,6 @@ body[data-mode="customer"] #btn-share-links {
       });
     }
 
-    // Modal Highlight Tag Selector
     function renderHighlightTagSelector() {
       highlightTagSelector.innerHTML = HIGHLIGHT_TAGS.map((tag) => {
         const isSelected = selectedTags.has(tag);
@@ -1264,7 +1231,6 @@ body[data-mode="customer"] #btn-share-links {
       });
     }
 
-    // Modal Open / Close
     function openModal() {
       formError.classList.add('hidden');
       reviewModal.classList.remove('hidden');
@@ -1291,7 +1257,6 @@ body[data-mode="customer"] #btn-share-links {
       renderHighlightTagSelector();
     }
 
-    // Client-side Canvas Image Compression
     function compressImage(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -1324,45 +1289,34 @@ body[data-mode="customer"] #btn-share-links {
       });
     }
 
-    // Share Links Helpers
-    function copyModeLink(mode) {
-      const link = buildShareUrl(mode);
+    function copyCustomerLink() {
+      const link = buildCustomerShareUrl();
       copyTextFallback(link);
-      showToast(mode === 'host' ? 'Host Link copied!' : 'Customer Link copied!');
+      showToast('Customer Link copied!');
     }
 
     function openShareModal() {
-      customerLinkInput.value = buildShareUrl('customer');
-      hostLinkInput.value = buildShareUrl('host');
+      customerLinkInput.value = buildCustomerShareUrl();
       shareModal.classList.remove('hidden');
     }
 
-    // Event Listeners
-    copyCustomerLinkBtn.addEventListener('click', () => copyModeLink('customer'));
-    copyHostLinkBtn.addEventListener('click', () => copyModeLink('host'));
-    modalCopyCustomerBtn.addEventListener('click', () => copyModeLink('customer'));
-    modalCopyHostBtn.addEventListener('click', () => copyModeLink('host'));
+    copyCustomerLinkBtn.addEventListener('click', copyCustomerLink);
+    modalCopyCustomerBtn.addEventListener('click', copyCustomerLink);
     openShareModalBtn.addEventListener('click', openShareModal);
     closeShareModalBtn.addEventListener('click', () => shareModal.classList.add('hidden'));
     shareModal.addEventListener('click', (e) => {
       if (e.target === shareModal) shareModal.classList.add('hidden');
     });
 
-    switchViewBtn.addEventListener('click', () => {
-      if (isHostStudioActive()) {
-        currentMode = 'customer';
-        hostUnlocked = false;
-        hostStatusFilter = 'all';
-        setUrlModeParam('customer');
-        syncModeUI();
-        renderStats();
-        renderReviews();
-        showToast('Switched to Customer View.');
-      } else {
-        currentMode = 'host';
-        setUrlModeParam('host');
-        openPinModal('unlock');
-      }
+    exitHostViewBtn.addEventListener('click', () => {
+      currentMode = 'customer';
+      hostUnlocked = false;
+      hostStatusFilter = 'all';
+      setUrlModeParam('customer');
+      syncModeUI();
+      renderStats();
+      renderReviews();
+      showToast('Switched to Customer View.');
     });
 
     openPinSettingsBtn.addEventListener('click', () => openPinModal('change'));
@@ -1374,15 +1328,20 @@ body[data-mode="customer"] #btn-share-links {
     pinForm.addEventListener('submit', (e) => {
       e.preventDefault();
       const entered = pinInput.value.trim();
-      if (pinModalPurpose === 'change') {
+      if (pinModalPurpose === 'setup' || pinModalPurpose === 'change') {
         if (!/^\d{4,8}$/.test(entered)) {
           pinError.textContent = 'PIN must be 4 to 8 digits.';
           pinError.classList.remove('hidden');
           return;
         }
         localStorage.setItem(HOST_PIN_KEY, entered);
+        const wasSetup = pinModalPurpose === 'setup';
+        if (wasSetup) hostUnlocked = true;
         closePinModal();
-        showToast('Host PIN updated for this browser.');
+        syncModeUI();
+        renderStats();
+        renderReviews();
+        showToast(wasSetup ? 'Host PIN created & Host Studio unlocked.' : 'Host PIN updated for this browser.');
       } else {
         if (entered === getHostPin()) {
           hostUnlocked = true;
@@ -1392,7 +1351,7 @@ body[data-mode="customer"] #btn-share-links {
           renderReviews();
           showToast('Host Studio unlocked.');
         } else {
-          pinError.textContent = 'Incorrect PIN. Demo default is 1234.';
+          pinError.textContent = 'Incorrect PIN.';
           pinError.classList.remove('hidden');
         }
       }
@@ -1417,16 +1376,6 @@ body[data-mode="customer"] #btn-share-links {
       } catch (err) {
         showToast('Could not export JSON.');
       }
-    });
-
-    resetDemoBtn.addEventListener('click', () => {
-      reviews = [...DEFAULT_REVIEWS];
-      saveReviews();
-      hostStatusFilter = 'all';
-      syncModeUI();
-      renderStats();
-      renderReviews();
-      showToast('Restored starter demo reviews.');
     });
 
     document.querySelectorAll('.host-status-tab').forEach((tab) => {
@@ -1491,7 +1440,7 @@ body[data-mode="customer"] #btn-share-links {
       photoInputLabel.textContent = 'Choose a photo from your device';
     });
 
-    reviewForm.addEventListener('submit', (e) => {
+    reviewForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const name = customerNameInput.value.trim();
       const text = reviewTextInput.value.trim();
@@ -1515,6 +1464,7 @@ body[data-mode="customer"] #btn-share-links {
             photo: uploadedPhotoDataUrl
           };
           saveReviews();
+          try { await upsertRemoteReview(reviews[idx]); } catch (err) {}
           resetForm();
           closeModal();
           syncModeUI();
@@ -1544,6 +1494,7 @@ body[data-mode="customer"] #btn-share-links {
 
       reviews.unshift(newReview);
       saveReviews();
+      try { await upsertRemoteReview(newReview); } catch (err) {}
       activeCategory = 'All';
       renderCategoryFilters();
       resetForm();
@@ -1558,7 +1509,6 @@ body[data-mode="customer"] #btn-share-links {
       );
     });
 
-    // Interactive Logo Spore Burst
     brandLogoBtn.addEventListener('click', () => {
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       const rect = brandLogoBtn.getBoundingClientRect();
@@ -1592,9 +1542,16 @@ body[data-mode="customer"] #btn-share-links {
     renderHighlightTagSelector();
 
     if (currentMode === 'host' && !hostUnlocked) {
-      openPinModal('unlock');
+      openPinModal(getHostPin() ? 'unlock' : 'setup');
+    }
+
+    if (isBackendEnabled()) {
+      fetchRemoteReviews().catch(() => {});
+      const pollMs = Number((window.PLNK_SYNC_CONFIG && window.PLNK_SYNC_CONFIG.pollIntervalMs) || 15000);
+      setInterval(() => {
+        fetchRemoteReviews().catch(() => {});
+      }, pollMs);
     }
   </script>
 </body>
 </html>
-```
